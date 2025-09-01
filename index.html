@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title></title>
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    color: #ffffff;
+    background-image:url('BJ.jpg'); /* 默认背景，后面可以替换成图片 */
+    overflow-x: hidden;
+  }
+
+  body {
+    background-image: url('BJ.jpg');
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    position: relative;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background-color: rgba(255,255,255,0.25);
+    z-index:0;
+  }
+
+  #content {
+    position: relative;
+    z-index: 1;
+    max-width: 90%;
+  }
+
+  #dialogue {
+    font-size: 1.5em;
+    min-height: 100px;
+    margin-bottom: 20px;
+  }
+
+  #hint {
+    font-size: 1.1em;
+    color: #fff;
+    margin-bottom: 15px;
+  }
+
+
+#options {
+  position: fixed;       /* 固定在屏幕 */
+  bottom: 30px;          /* 距离底部 30px */
+  left: 50%;             /* 水平居中 */
+  transform: translateX(-50%); /* 精确居中 */
+  display: flex;
+  flex-direction: column; /* 上下排列 */
+  align-items: center;
+  gap: 10px;             /* 选项之间间距 */
+  min-width: 200px;      /* 可选：保证选项区域宽度 */
+}
+  .option-btn {
+    background-color: rgba(255,182,193,0.9);
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  .option-btn:hover {
+    transform: scale(1.1);
+    background-color: rgba(255,105,180,0.9);
+  }
+
+  #prevBtn, #returnBtn {
+    display: none;
+    margin-top: 15px;
+    padding: 10px 20px;
+    font-size: 1em;
+    border-radius: 12px;
+    background-color: rgba(255,182,193,0.9);
+    border: none;
+    cursor: pointer;
+  }
+
+  #prevBtn:hover, #returnBtn:hover {
+    background-color: rgba(255,105,180,0.9);
+  }
+
+  @keyframes shakeStrong {
+    0% { transform: translate(0,0); }
+    10% { transform: translate(-5px,-5px); }
+    20% { transform: translate(5px,5px); }
+    30% { transform: translate(-5px,5px); }
+    40% { transform: translate(5px,-5px); }
+    50% { transform: translate(-5px,-5px); }
+    60% { transform: translate(5px,5px); }
+    70% { transform: translate(-5px,5px); }
+    80% { transform: translate(5px,-5px); }
+    90% { transform: translate(-5px,-5px); }
+    100% { transform: translate(0,0); }
+  }
+
+  .shakeStrong {
+    display: inline-block;
+    animation: shakeStrong 0.5s ease;
+  }
+
+  .star {
+    position: absolute;
+    color: #fff;
+    font-size: 20px;
+    animation: floatStar 1s forwards;
+  }
+
+  @keyframes floatStar {
+    0% { transform: translateY(0) scale(1); opacity:1;}
+    100% { transform: translateY(-100px) scale(1.5); opacity:0;}
+  }
+</style>
+</head>
+<body>
+<div id="content">
+  <div id="dialogue"></div>
+  <div id="hint"></div>
+  <div id="options"></div>
+  <button id="prevBtn">上一步</button>
+  <button id="returnBtn">回到开头</button>
+</div>
+
+<script>
+const dialogueEl = document.getElementById('dialogue');
+const optionsEl = document.getElementById('options');
+const prevBtn = document.getElementById('prevBtn');
+const returnBtn = document.getElementById('returnBtn');
+const hintEl = document.getElementById('hint');
+
+let historyStack = [];
+let currentNode = 'start';
+
+function typeWriter(text, callback){
+  dialogueEl.innerHTML = "";
+  let i = 0;
+  const interval = setInterval(() => {
+    dialogueEl.innerHTML += text[i];
+    i++;
+    if(i>=text.length){
+      clearInterval(interval);
+      if(callback) callback();
+    }
+  }, 40);
+}
+
+function showOptions(options){
+  optionsEl.innerHTML = "";
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.text;
+    btn.onclick = () => {
+      historyStack.push(currentNode);
+      if(opt.next) showNode(opt.next);
+    };
+    optionsEl.appendChild(btn);
+  });
+  prevBtn.style.display = historyStack.length ? "inline-block" : "none";
+  returnBtn.style.display = "inline-block";
+}
+function addStarEffect(count=15){
+  for(let i=0;i<count;i++){
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.left = Math.random()*window.innerWidth + "px";
+    star.style.top = Math.random()*window.innerHeight + "px";
+    star.style.fontSize = (10+Math.random()*20) + "px";
+    document.body.appendChild(star);
+    setTimeout(()=>{ star.remove(); }, 1000);
+  }
+}
+
+// 台本对象 - part1
+const script = {
+  start: {
+    text: "海风吹过，海萤附在海面上。你坐在沙滩上，望着远方的海浪。",
+    hint: "你想做些什么？",
+    options: [
+      { text: "脱掉鞋子，踩进海里", next: "seaStep" },
+      { text: "拿起相机，拍下海景", next: "photo" }
+    ]
+  },
+  seaStep: {
+    text: "海水冰冷的拍打在脚踝上，夜里的温度更低一些，失温而导致的暖意让你有些迷糊。",
+    options: [
+      { text: "跳进海浪里玩水", next: "wave" },
+      { text: "蹲下捡贝壳", next: "shell" }
+    ]
+  },
+  wave: {
+    text: "一波浪打来，把你扑倒在沙滩上，你湿透了。",
+    options: [
+      { text: "坐在沙滩上吹风", next: "sunbathe" },
+      { text: "堆沙堡", next: "sandcastle" }
+    ],
+    effect: "star"
+  },
+  sunbathe: {
+    text: "陆风吹在身上，你闭上眼睛，听着海浪轻轻拍打的声音。",
+    options: [
+      { text: "打瞌睡", next: "nap" },
+      { text: "看书", next: "read" }
+    ],
+    effect: "star"
+  },
+  nap: {
+    text: "你打了个小盹，海风轻轻拂过。",
+    end:true,
+    effect:"star"
+  },
+  read: {
+    text: "你静静的看着书，听着海浪声。",
+    end:true,
+    effect:"star"
+  },
+  sandcastle: {
+    text: "你用沙子堆了一个小沙堡，上面还插了贝壳和小石子，童心巨作完成了。",
+    options:[
+      {text:"拍照留念", next:"photoCastle"}
+    ],
+    effect:"star"
+  },
+  photoCastle:{
+    text:"你拍下了小沙堡，就算被海水淹没，它依然属于你。",
+    end:true,
+    effect:"star"
+  }
+};
+// 台本对象 - part2（接续第一部分）
+Object.assign(script, {
+  photo: {
+    text: "你拿起相机，对准海景按下快门。",
+    options: [
+      { text: "拍海浪", next: "captureWave" },
+      { text: "拍海鸥", next: "captureSeagull" }
+    ],
+    effect: "star"
+  },
+  captureWave: {
+    text: "你捕捉到漂亮的浪花，海萤配合翻涌的浪花显得更是漂亮。",
+    end:true,
+    effect:"star"
+  },
+  captureSeagull: {
+    text: "你拍下海鸥飞翔的瞬间，自由又生动。当然，你也是。",
+    end:true,
+    effect:"star"
+  },
+  shell: {
+    text: "你捡到一个贝壳，上面有着银紫色的纹路，照着光看去就像是撷取了一角银河。",
+    options: [
+      { text: "放进口袋", next: "pocket" },
+      { text: "放回海里", next: "returnShell" }
+    ],
+    effect:"star"
+  },
+  pocket: {
+    text: "你把贝壳放进口袋，这是一份小小的海的礼物。",
+    options: [
+      { text: "换上新鞋继续走", next: "newShoes" },
+      { text: "坐在沙滩边欣赏海景", next: "sitBeach" }
+    ],
+    effect:"star"
+  },
+  returnShell: {
+    text: "你轻轻把贝壳放回海里，浪花包裹着它，消失在水中。",
+    end:true,
+    effect:"star"
+  },
+  newShoes: {
+    text: "你换上新鞋，沿着沙滩继续走，感受陆风拂过双脚。",
+    options:[
+      { text:"捡更多贝壳", next:"collectMore" },
+      { text:"坐下休息", next:"restBeach" }
+    ],
+    effect:"star"
+  },
+  sitBeach: {
+    text: "海浪涌了上来，它填平了所有的旅人带来的改变，一切回到了初始的样子。",
+    end:true,
+    effect:"star"
+  },
+  restBeach: {
+    text: "密集恐惧症看到沙子会不会感觉害怕？",
+    end:true,
+    effect:"star"
+  },
+  collectMore: {
+    text: "你又捡了几个贝壳，不过比起之前的贝壳还是逊色了些。",
+    options:[
+      { text:"做沙堡装饰", next:"decorateCastle" },
+      { text:"放进口袋", next:"pocketMore" }
+    ],
+    effect:"star"
+  },
+  decorateCastle: {
+    text: "你用新捡的贝壳去装饰了沙堡，沙堡现在有了盔甲。",
+    end:true,
+    effect:"star"
+  },
+  pocketMore: {
+    text: "你的口袋成为了贝壳们的家。",
+    end:true,
+    effect:"star"
+  },
+  // 回家节点
+  goHome: {
+    text: "你回到了家。",
+    options:[
+      { text:"继续", next:"homeEnd" }
+    ],
+    effect:"star"
+  },
+  homeEnd: {
+    text: "壁炉的火一直没有灭，昏暗的房间跟着火光一起晃动。水壶里有保温着的茶水，旁边是软和的沙发，你随时都可以去躺下。\n休息一下吧，任何事都不会因为你的休息而变得糟糕。",
+    end:true,
+    effect:"star"
+  }
+});
+
+// 自动添加回家选项到所有结束节点
+for(let key in script){
+  if(script[key].end){
+    script[key].options = [{ text:"回家", next:"goHome" }];
+  }
+}
+
+// 显示节点函数
+function showNode(nodeKey){
+  currentNode = nodeKey;
+  const node = script[nodeKey];
+  if(node.effect === "star") addStarEffect();
+
+  // 直接显示文本，不用逐字
+  dialogueEl.innerHTML = node.text;
+
+  if(node.hint) hintEl.textContent = node.hint;
+  else hintEl.textContent = "";
+
+  if(node.options) showOptions(node.options);
+}
+// 上一步按钮
+prevBtn.onclick = () => {
+  if(historyStack.length){
+    const prev = historyStack.pop();
+    showNode(prev);
+  }
+};
+
+// 回到开头
+returnBtn.onclick = () => {
+  historyStack = [];
+  showNode('start');
+};
+
+// 初始化
+showNode(currentNode);
+</script>
